@@ -5,6 +5,7 @@ import { Controller, useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { PetAvatar } from '@/components/PetAvatar'
 import { Button } from '@/components/ui/Button'
+import { DateField } from '@/components/ui/DateField'
 import { Choice, Field, Input, Textarea } from '@/components/ui/Field'
 import type { Pet } from '@/data/types'
 import { toDateInput } from '@/lib/dates'
@@ -80,7 +81,7 @@ export const PetForm = ({ initial, submitLabel, onSubmit, compact = false }: Pro
             pet={{ name: name || 'Pet', species, photo, photoUrl: photo ? undefined : initial?.photoUrl, hue: initial?.hue ?? 215 }}
             className="size-24"
           />
-          <span className="absolute -right-1 -bottom-1 grid size-9 place-items-center rounded-full bg-ink text-ground ring-4 ring-ground transition-transform group-hover:scale-110">
+          <span className="absolute -right-1 -bottom-1 grid size-9 place-items-center rounded-full bg-brand text-white ring-4 ring-ground transition-transform group-hover:scale-110">
             <Camera weight="bold" className="size-4.5" />
           </span>
         </button>
@@ -124,9 +125,23 @@ export const PetForm = ({ initial, submitLabel, onSubmit, compact = false }: Pro
         />
       </div>
 
-      <div className="grid gap-6 sm:grid-cols-2">
+      <div className="grid gap-6">
         <Field label="Nascimento" htmlFor="pet-birth" hint="Se não souber, coloque uma data aproximada.">
-          <Input id="pet-birth" type="date" {...register('birthDate')} />
+          <Controller
+            control={control}
+            name="birthDate"
+            render={({ field }) => (
+              <DateField
+                id="pet-birth"
+                mode="date"
+                value={field.value ?? ''}
+                onChange={field.onChange}
+                minYear={new Date().getFullYear() - 30}
+                maxYear={new Date().getFullYear()}
+                placeholder="Escolher data de nascimento"
+              />
+            )}
+          />
         </Field>
         <div className="grid content-start gap-1.5">
           <span className="text-sm font-semibold">Sexo</span>

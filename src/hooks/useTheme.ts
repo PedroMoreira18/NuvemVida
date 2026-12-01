@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useSyncExternalStore } from 'react'
+import { useCallback, useSyncExternalStore } from 'react'
 
 type Theme = 'light' | 'dark'
 const KEY = 'nv.theme'
@@ -13,8 +13,7 @@ const stored = (): Theme | undefined => {
   }
 }
 
-const current = (): Theme =>
-  stored() ?? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+const current = (): Theme => stored() ?? 'light'
 
 export const applyTheme = () => document.documentElement.classList.toggle('dark', current() === 'dark')
 
@@ -27,16 +26,6 @@ export const useTheme = () => {
     current,
     () => 'light' as Theme,
   )
-
-  useEffect(() => {
-    const media = window.matchMedia('(prefers-color-scheme: dark)')
-    const onChange = () => {
-      applyTheme()
-      listeners.forEach((l) => l())
-    }
-    media.addEventListener('change', onChange)
-    return () => media.removeEventListener('change', onChange)
-  }, [])
 
   const toggle = useCallback(() => {
     try {

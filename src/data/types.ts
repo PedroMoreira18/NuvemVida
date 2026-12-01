@@ -7,6 +7,7 @@ export type RecurrenceKind = 'nenhuma' | 'horas' | 'diaria' | 'semanal' | 'mensa
 export type User = {
   id: string
   name: string
+  photo?: Blob
   hue: number
   createdAt: string
 }

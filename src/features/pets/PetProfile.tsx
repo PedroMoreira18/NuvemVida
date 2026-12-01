@@ -3,7 +3,6 @@ import { useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { useSession } from '@/app/session'
-import { PetAvatar } from '@/components/PetAvatar'
 import { Button } from '@/components/ui/Button'
 import { Sheet } from '@/components/ui/Sheet'
 import { useDocuments, useEvents, useMembers } from '@/data/hooks'
@@ -11,6 +10,7 @@ import { addDocument, deleteDocument, deletePet, updatePet } from '@/data/repo'
 import { fmt, longDate, petAge } from '@/lib/dates'
 import { formatKg } from '@/lib/utils'
 import { DocumentThumb } from '@/features/documents/DocumentThumb'
+import { PetPhotoButton } from './PetPhotoButton'
 import { PetForm } from './PetForm'
 
 const SPECIES = { cachorro: 'Cachorro', gato: 'Gato', outro: 'Outro' }
@@ -41,7 +41,7 @@ export const PetProfile = () => {
   return (
     <div>
       <header className="flex flex-col items-start gap-5 sm:flex-row sm:items-center">
-        <PetAvatar pet={pet} className="size-28" />
+        <PetPhotoButton pet={pet} className="size-28" />
         <div className="flex-1">
           <h1 className="text-5xl leading-none font-extrabold">{pet.name}</h1>
           <p className="mt-2 text-ink-soft">Na família desde {fmt(pet.createdAt, "MMMM 'de' yyyy")}</p>

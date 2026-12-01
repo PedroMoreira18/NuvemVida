@@ -1,18 +1,15 @@
-import { DotsThree, MagnifyingGlass, NotePencil, Trash } from '@phosphor-icons/react'
+import { MagnifyingGlass, NotePencil, PencilSimple } from '@phosphor-icons/react'
 import { AnimatePresence, motion } from 'motion/react'
 import { lazy, Suspense, useMemo, useState } from 'react'
-import { toast } from 'sonner'
 import { useActions } from '@/app/actions'
 import { useSession } from '@/app/session'
 import { UserBadge } from '@/components/PetAvatar'
 import { ClinicSeal, VaccineSticker } from '@/components/Stamp'
 import { Button } from '@/components/ui/Button'
-import { Sheet } from '@/components/ui/Sheet'
 import { useDocuments, useEvents, useUsersMap } from '@/data/hooks'
-import { deleteEvent } from '@/data/repo'
 import type { CareType, HealthEvent, PetDocument } from '@/data/types'
 import { CARE, CARE_ORDER } from '@/lib/care'
-import { fmt, longDate } from '@/lib/dates'
+import { fmt } from '@/lib/dates'
 import { cn, firstName, formatKg } from '@/lib/utils'
 import { DocumentThumb } from '@/features/documents/DocumentThumb'
 
@@ -63,10 +60,10 @@ const VaccineCard = ({ events }: { events: HealthEvent[] }) => {
   )
 }
 
-const EventItem = ({ event, docs, author }: { event: HealthEvent; docs: PetDocument[]; author?: { name: string; hue: number } }) => {
+const EventItem = ({ event, docs, author }: { event: HealthEvent; docs: PetDocument[]; author?: { name: string; hue: number; photo?: Blob } }) => {
   const meta = CARE[event.type]
   const Icon = meta.icon
-  const [menu, setMenu] = useState(false)
+  const { editEvent } = useActions()
   return (
     <motion.li
       layout
@@ -92,8 +89,14 @@ const EventItem = ({ event, docs, author }: { event: HealthEvent; docs: PetDocum
               {event.weightKg && <span className="ml-2 font-mono text-brand">{formatKg(event.weightKg)}</span>}
             </h3>
           </div>
-          <button type="button" onClick={() => setMenu(true)} className="-mt-1 -mr-1 grid size-9 place-items-center rounded-full text-ink-faint hover:bg-surface-2" aria-label="Opções do registro">
-            <DotsThree weight="bold" className="size-5" />
+          <button
+            type="button"
+            onClick={() => editEvent(event)}
+            className="-mt-1 -mr-1 inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-brand hover:bg-brand-soft"
+            aria-label={`Editar ${event.title}`}
+          >
+            <PencilSimple weight="bold" className="size-4" />
+            <span className="hidden sm:inline">Editar</span>
           </button>
         </div>
         {event.notes && <p className="mt-3 leading-relaxed text-ink-soft">{event.notes}</p>}
@@ -109,26 +112,11 @@ const EventItem = ({ event, docs, author }: { event: HealthEvent; docs: PetDocum
         )}
         {author && (
           <p className="mt-3 flex items-center gap-1.5 text-xs text-ink-faint">
-            <UserBadge name={author.name} hue={author.hue} className="size-5 text-[0.55rem]" />
+            <UserBadge name={author.name} hue={author.hue} photo={author.photo} className="size-5 text-[0.55rem]" />
             Registrado por {firstName(author.name)}
           </p>
         )}
       </article>
-      <Sheet open={menu} onOpenChange={setMenu} title={event.title} description={longDate(event.date)}>
-        <Button
-          variant="danger"
-          size="lg"
-          className="w-full"
-          onClick={async () => {
-            setMenu(false)
-            await deleteEvent(event.id)
-            toast('Registro apagado do histórico.')
-          }}
-        >
-          <Trash weight="bold" />
-          Apagar registro
-        </Button>
-      </Sheet>
     </motion.li>
   )
 }
@@ -193,7 +181,7 @@ export const History = () => {
                 aria-pressed={active}
                 className={cn(
                   'inline-flex h-10 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-semibold transition-colors',
-                  active ? 'bg-ink text-ground' : 'bg-surface text-ink-soft ring-1 ring-line hover:text-ink',
+                  active ? 'bg-brand text-white dark:text-brand-deep' : 'bg-surface text-ink-soft ring-1 ring-line hover:text-ink',
                 )}
               >
                 {f === 'tudo' ? 'Tudo' : CARE[f].plural}

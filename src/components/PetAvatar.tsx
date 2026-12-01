@@ -29,12 +29,17 @@ export const PetAvatar = ({ pet, className, ring = false }: Props) => {
   )
 }
 
-export const UserBadge = ({ name, hue, className }: { name: string; hue: number; className?: string }) => (
-  <span
-    title={name}
-    className={cn('inline-grid size-8 shrink-0 place-items-center rounded-full text-xs font-bold text-white', className)}
-    style={{ background: `oklch(0.6 0.13 ${hue})` }}
-  >
-    {initials(name)}
-  </span>
-)
+type BadgeProps = { name: string; hue: number; photo?: Blob; className?: string }
+
+export const UserBadge = ({ name, hue, photo, className }: BadgeProps) => {
+  const src = useObjectUrl(photo)
+  return (
+    <span
+      title={name}
+      className={cn('inline-grid size-8 shrink-0 place-items-center overflow-hidden rounded-full text-xs font-bold text-white', className)}
+      style={{ background: `oklch(0.6 0.13 ${hue})` }}
+    >
+      {src ? <img src={src} alt={`Foto de ${name}`} className="size-full object-cover" draggable={false} /> : initials(name)}
+    </span>
+  )
+}

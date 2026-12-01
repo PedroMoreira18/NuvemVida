@@ -102,9 +102,9 @@ export const Team = () => (
 export const FinalCta = () => (
   <section className="relative isolate overflow-hidden bg-field text-white">
     <CloudEdge className="rotate-180 text-ground" />
-    <Cloud className="absolute top-16 -right-24 w-96 animate-drift text-orange" />
+    <Cloud className="absolute -right-40 -bottom-28 w-64 animate-drift text-orange sm:top-16 sm:bottom-auto sm:-right-24 sm:w-96" />
     <Cloud className="absolute -bottom-24 left-[30%] hidden w-80 rotate-180 animate-drift-slow text-teal-bright/70 lg:block" />
-    <div className="mx-auto flex max-w-7xl flex-col items-start gap-8 px-5 py-20 sm:px-8 lg:flex-row lg:items-end lg:justify-between">
+    <div className="relative z-10 mx-auto flex max-w-7xl flex-col items-start gap-8 px-5 py-20 sm:px-8 lg:flex-row lg:items-end lg:justify-between">
       <h2 className="max-w-3xl text-4xl leading-[1] font-extrabold sm:text-6xl">
         Cadastre seu pet e veja o que vence nesta semana.
       </h2>
@@ -115,7 +115,7 @@ export const FinalCta = () => (
         </Link>
       </Button>
     </div>
-    <footer className="mx-auto flex max-w-7xl flex-col gap-4 border-t border-white/15 px-5 py-8 text-sm text-white/70 sm:flex-row sm:items-center sm:justify-between sm:px-8">
+    <footer className="relative z-10 mx-auto flex max-w-7xl flex-col gap-4 border-t border-white/15 px-5 py-8 text-sm text-white/70 sm:flex-row sm:items-center sm:justify-between sm:px-8">
       <Logo inverted />
       <p>
         Grupo 11 · CESAR School · 2026. Fotos do{' '}

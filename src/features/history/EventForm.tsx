@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { FilePdf, ImageSquare, Paperclip, X } from '@phosphor-icons/react'
+import { FilePdf, ImageSquare, Paperclip, Trash, X } from '@phosphor-icons/react'
 import { addYears } from 'date-fns'
 import { useRef, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
@@ -8,8 +8,11 @@ import { z } from 'zod'
 import { useSession } from '@/app/session'
 import { Button } from '@/components/ui/Button'
 import { Choice, Field, Input, Textarea } from '@/components/ui/Field'
-import { addDocument, addEvent, addReminder } from '@/data/repo'
-import type { CareType } from '@/data/types'
+import { DateField } from '@/components/ui/DateField'
+import { useDocuments } from '@/data/hooks'
+import { addDocument, addEvent, addReminder, deleteDocument, deleteEvent, updateEvent } from '@/data/repo'
+import type { CareType, HealthEvent } from '@/data/types'
+import { DocumentThumb } from '@/features/documents/DocumentThumb'
 import { CARE, CARE_ORDER } from '@/lib/care'
 import { toLocalInput } from '@/lib/dates'
 import { formatBytes } from '@/lib/utils'
@@ -89,12 +92,26 @@ export const FilePicker = ({ files, onChange }: { files: File[]; onChange: (file
   )
 }
 
-export const EventForm = ({ initialType = 'vacina', onDone }: { initialType?: CareType; onDone: () => void }) => {
+type EventFormProps = { initialType?: CareType; initial?: HealthEvent; onDone: () => void }
+
+export const EventForm = ({ initialType = 'vacina', initial, onDone }: EventFormProps) => {
   const { user, pet } = useSession()
   const [files, setFiles] = useState<File[]>([])
+  const existingDocs = (useDocuments(initial?.petId) ?? []).filter((d) => initial && d.eventId === initial.id)
   const { register, handleSubmit, control, watch, setValue, formState } = useForm<Values>({
     resolver: zodResolver(schema),
-    defaultValues: { type: initialType, title: '', date: toLocalInput(new Date().toISOString()), remindNext: initialType === 'vacina' },
+    defaultValues: initial
+      ? {
+          type: initial.type,
+          title: initial.title,
+          date: toLocalInput(initial.date),
+          weightKg: initial.weightKg ? String(initial.weightKg).replace('.', ',') : '',
+          vet: initial.vet ?? '',
+          clinic: initial.clinic ?? '',
+          notes: initial.notes ?? '',
+          remindNext: false,
+        }
+      : { type: initialType, title: '', date: toLocalInput(new Date().toISOString()), remindNext: initialType === 'vacina' },
   })
   const type = watch('type')
   const remindNext = watch('remindNext')
@@ -104,8 +121,7 @@ export const EventForm = ({ initialType = 'vacina', onDone }: { initialType?: Ca
   const onSubmit = async (values: Values) => {
     const weight = values.weightKg ? Number(values.weightKg.replace(',', '.')) : undefined
     const date = new Date(values.date).toISOString()
-    const event = await addEvent({
-      petId: pet.id,
+    const fields = {
       type: values.type,
       title: values.title,
       date,
@@ -113,8 +129,15 @@ export const EventForm = ({ initialType = 'vacina', onDone }: { initialType?: Ca
       vet: values.vet || undefined,
       clinic: values.clinic || undefined,
       weightKg: weight && !Number.isNaN(weight) ? weight : undefined,
-      createdBy: user.id,
-    })
+    }
+    if (initial) {
+      await updateEvent(initial.id, fields)
+      await Promise.all(files.map((f) => addDocument(f, initial.petId, user.id, initial.id)))
+      toast.success('Registro atualizado.')
+      onDone()
+      return
+    }
+    const event = await addEvent({ ...fields, petId: pet.id, createdBy: user.id })
     await Promise.all(files.map((f) => addDocument(f, pet.id, user.id, event.id)))
     if (values.type === 'vacina' && values.remindNext) {
       await addReminder({
@@ -152,16 +175,21 @@ export const EventForm = ({ initialType = 'vacina', onDone }: { initialType?: Ca
         </div>
       </Field>
 
-      <div className="grid gap-5 sm:grid-cols-2">
-        <Field label="Quando" htmlFor="ev-date" error={formState.errors.date?.message}>
-          <Input id="ev-date" type="datetime-local" {...register('date')} />
+      <Field label="Quando foi?" htmlFor="ev-date" error={formState.errors.date?.message}>
+        <Controller
+          control={control}
+          name="date"
+          render={({ field }) => (
+            <DateField id="ev-date" value={field.value} onChange={field.onChange} presets="past" maxYear={new Date().getFullYear()} invalid={!!formState.errors.date} />
+          )}
+        />
+      </Field>
+
+      {type === 'peso' && (
+        <Field label="Peso (kg)" htmlFor="ev-weight">
+          <Input id="ev-weight" inputMode="decimal" placeholder="14,2" {...register('weightKg')} />
         </Field>
-        {type === 'peso' && (
-          <Field label="Peso (kg)" htmlFor="ev-weight">
-            <Input id="ev-weight" inputMode="decimal" placeholder="14,2" {...register('weightKg')} />
-          </Field>
-        )}
-      </div>
+      )}
 
       {needsVet && (
         <div className="grid gap-5 sm:grid-cols-2">
@@ -180,10 +208,23 @@ export const EventForm = ({ initialType = 'vacina', onDone }: { initialType?: Ca
 
       <div className="grid gap-1.5">
         <span className="text-sm font-semibold">Receita, exame ou carteirinha</span>
+        {existingDocs.map((d) => (
+          <div key={d.id} className="flex items-center gap-2">
+            <DocumentThumb doc={d} showName className="min-w-0 flex-1" />
+            <button
+              type="button"
+              onClick={() => deleteDocument(d.id)}
+              aria-label={`Remover ${d.name}`}
+              className="grid size-9 shrink-0 place-items-center rounded-full text-ink-faint hover:bg-late-soft hover:text-late"
+            >
+              <X className="size-4" />
+            </button>
+          </div>
+        ))}
         <FilePicker files={files} onChange={setFiles} />
       </div>
 
-      {type === 'vacina' && (
+      {type === 'vacina' && !initial && (
         <label className="flex cursor-pointer items-center gap-3 rounded-2xl bg-brand-soft p-4 text-sm font-semibold">
           <input type="checkbox" className="size-5 accent-[var(--brand)]" checked={remindNext} onChange={(e) => setValue('remindNext', e.target.checked)} />
           Me lembrar do reforço daqui a um ano
@@ -191,8 +232,22 @@ export const EventForm = ({ initialType = 'vacina', onDone }: { initialType?: Ca
       )}
 
       <Button type="submit" size="lg" disabled={formState.isSubmitting}>
-        Salvar no histórico
+        {initial ? 'Salvar alterações' : 'Salvar no histórico'}
       </Button>
+      {initial && (
+        <Button
+          variant="ghost"
+          className="text-late hover:bg-late-soft hover:text-late"
+          onClick={async () => {
+            await deleteEvent(initial.id)
+            toast('Registro apagado do histórico.')
+            onDone()
+          }}
+        >
+          <Trash weight="bold" />
+          Apagar este registro
+        </Button>
+      )}
     </form>
   )
 }

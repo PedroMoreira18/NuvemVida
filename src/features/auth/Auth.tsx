@@ -112,7 +112,7 @@ export const Auth = () => {
                       onClick={() => finish(u.id, false)}
                       className="group flex w-full items-center gap-3 rounded-2xl bg-surface p-3 text-left shadow-card ring-1 ring-line transition-[box-shadow,transform] hover:-translate-y-0.5 hover:shadow-lift"
                     >
-                      <UserBadge name={u.name} hue={u.hue} className="size-11 text-sm" />
+                      <UserBadge name={u.name} hue={u.hue} photo={u.photo} className="size-11 text-sm" />
                       <span className="flex-1 font-semibold">{u.name}</span>
                       <ArrowRight weight="bold" className="size-4 text-ink-faint transition-transform group-hover:translate-x-1" />
                     </button>

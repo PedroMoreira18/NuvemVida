@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { BellRinging } from '@phosphor-icons/react'
+import { BellRinging, Trash } from '@phosphor-icons/react'
 import { addDays, setHours, setMinutes, startOfDay } from 'date-fns'
 import { useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
@@ -8,8 +8,9 @@ import { z } from 'zod'
 import { useSession } from '@/app/session'
 import { Button } from '@/components/ui/Button'
 import { Choice, Field, Input, Textarea } from '@/components/ui/Field'
-import { addReminder } from '@/data/repo'
-import type { CareType, RecurrenceKind } from '@/data/types'
+import { DateField } from '@/components/ui/DateField'
+import { addReminder, deleteReminder, restoreReminder, updateReminder } from '@/data/repo'
+import type { CareType, RecurrenceKind, Reminder } from '@/data/types'
 import { recurrenceLabel, toLocalInput } from '@/lib/dates'
 import { SUGGESTIONS, TypeChoice } from '@/features/history/EventForm'
 import { askNotificationPermission, notificationsSupported } from './notifications'
@@ -46,18 +47,30 @@ const DEFAULT_KIND: Record<CareType, RecurrenceKind> = {
 
 const tomorrowAt9 = () => setMinutes(setHours(startOfDay(addDays(new Date(), 1)), 9), 0).toISOString()
 
-export const ReminderForm = ({ initialType = 'remedio', onDone }: { initialType?: CareType; onDone: () => void }) => {
+type ReminderFormProps = { initialType?: CareType; initial?: Reminder; onDone: () => void }
+
+export const ReminderForm = ({ initialType = 'remedio', initial, onDone }: ReminderFormProps) => {
   const { user, pet } = useSession()
   const [permission, setPermission] = useState(() => (notificationsSupported() ? Notification.permission : 'denied'))
   const { register, handleSubmit, control, watch, setValue, formState } = useForm<Values, unknown, Parsed>({
     resolver: zodResolver(schema),
-    defaultValues: {
-      type: initialType,
-      title: '',
-      dueAt: toLocalInput(tomorrowAt9()),
-      kind: DEFAULT_KIND[initialType],
-      every: initialType === 'remedio' ? '12' : initialType === 'outro' ? '3' : '1',
-    },
+    defaultValues: initial
+      ? {
+          type: initial.type,
+          title: initial.title,
+          dueAt: toLocalInput(initial.dueAt),
+          kind: initial.recurrence.kind,
+          every: String(initial.recurrence.every),
+          dose: initial.dose ?? '',
+          notes: initial.notes ?? '',
+        }
+      : {
+          type: initialType,
+          title: '',
+          dueAt: toLocalInput(tomorrowAt9()),
+          kind: DEFAULT_KIND[initialType],
+          every: initialType === 'remedio' ? '12' : initialType === 'outro' ? '3' : '1',
+        },
   })
   const type = watch('type')
   const kind = watch('kind')
@@ -66,16 +79,21 @@ export const ReminderForm = ({ initialType = 'remedio', onDone }: { initialType?
   if (!pet || !user) return null
 
   const onSubmit = async (values: Parsed) => {
-    await addReminder({
-      petId: pet.id,
+    const fields = {
       type: values.type,
       title: values.title,
       dueAt: new Date(values.dueAt).toISOString(),
       recurrence: { kind: values.kind, every: values.every },
       dose: values.dose || undefined,
       notes: values.notes || undefined,
-      createdBy: user.id,
-    })
+    }
+    if (initial) {
+      await updateReminder(initial.id, fields)
+      toast.success('Lembrete atualizado.')
+      onDone()
+      return
+    }
+    await addReminder({ ...fields, petId: pet.id, createdBy: user.id })
     toast.success('Lembrete criado.', { description: `${values.title} · ${recurrenceLabel({ kind: values.kind, every: values.every })}` })
     onDone()
   }
@@ -111,8 +129,14 @@ export const ReminderForm = ({ initialType = 'remedio', onDone }: { initialType?
         </Field>
       )}
 
-      <Field label={kind === 'nenhuma' ? 'Quando' : 'Primeira vez'} htmlFor="rm-due" error={formState.errors.dueAt?.message}>
-        <Input id="rm-due" type="datetime-local" {...register('dueAt')} />
+      <Field label={kind === 'nenhuma' ? 'Quando vai ser?' : initial ? 'Próxima vez' : 'Primeira vez'} htmlFor="rm-due" error={formState.errors.dueAt?.message}>
+        <Controller
+          control={control}
+          name="dueAt"
+          render={({ field }) => (
+            <DateField id="rm-due" value={field.value} onChange={field.onChange} presets="future" invalid={!!formState.errors.dueAt} />
+          )}
+        />
       </Field>
 
       <div className="grid gap-2">
@@ -148,8 +172,22 @@ export const ReminderForm = ({ initialType = 'remedio', onDone }: { initialType?
       )}
 
       <Button type="submit" size="lg" disabled={formState.isSubmitting}>
-        Criar lembrete
+        {initial ? 'Salvar alterações' : 'Criar lembrete'}
       </Button>
+      {initial && (
+        <Button
+          variant="ghost"
+          className="text-late hover:bg-late-soft hover:text-late"
+          onClick={async () => {
+            await deleteReminder(initial.id)
+            toast('Lembrete apagado.', { action: { label: 'Desfazer', onClick: () => restoreReminder(initial) } })
+            onDone()
+          }}
+        >
+          <Trash weight="bold" />
+          Apagar este lembrete
+        </Button>
+      )}
     </form>
   )
 }

@@ -1,15 +1,15 @@
-import { Check, DotsThree, Trash, Warning } from '@phosphor-icons/react'
+import { Check, PencilSimple, Warning } from '@phosphor-icons/react'
 import confetti from 'canvas-confetti'
 import { motion } from 'motion/react'
 import { useState, type MouseEvent } from 'react'
 import { toast } from 'sonner'
+import { useActions } from '@/app/actions'
 import { useSession } from '@/app/session'
 import { UserBadge } from '@/components/PetAvatar'
 import { StatusPill } from '@/components/StatusPill'
 import { Button } from '@/components/ui/Button'
 import { Sheet } from '@/components/ui/Sheet'
-import { db } from '@/data/db'
-import { completeReminder, deleteReminder, findRecentDuplicate, undoCompletion } from '@/data/repo'
+import { completeReminder, findRecentDuplicate, undoCompletion } from '@/data/repo'
 import type { Completion, Pet, Reminder, User } from '@/data/types'
 import { CARE } from '@/lib/care'
 import { recurrenceLabel, relativeDue, reminderStatus, timeOf, ago } from '@/lib/dates'
@@ -102,7 +102,7 @@ export const ReminderCard = ({ reminder, pet, last, users, onComplete, showPet =
   const meta = CARE[reminder.type]
   const Icon = meta.icon
   const lastBy = last ? users.get(last.doneBy) : undefined
-  const [menu, setMenu] = useState(false)
+  const { editReminder } = useActions()
 
   return (
     <motion.li
@@ -133,7 +133,7 @@ export const ReminderCard = ({ reminder, pet, last, users, onComplete, showPet =
           <span className="text-xs text-ink-faint">{recurrenceLabel(reminder.recurrence)}</span>
           {last && lastBy && (
             <span className="inline-flex items-center gap-1.5 text-xs text-ink-faint">
-              <UserBadge name={lastBy.name} hue={lastBy.hue} className="size-5 text-[0.55rem]" />
+              <UserBadge name={lastBy.name} hue={lastBy.hue} photo={lastBy.photo} className="size-5 text-[0.55rem]" />
               {firstName(lastBy.name)} · {timeOf(last.doneAt)}
             </span>
           )}
@@ -150,31 +150,13 @@ export const ReminderCard = ({ reminder, pet, last, users, onComplete, showPet =
       </button>
       <button
         type="button"
-        onClick={() => setMenu(true)}
-        className="grid size-9 shrink-0 place-items-center rounded-full text-ink-faint hover:bg-surface-2"
-        aria-label="Mais opções"
+        onClick={() => editReminder(reminder)}
+        className="grid size-9 shrink-0 place-items-center rounded-full text-brand hover:bg-brand-soft"
+        aria-label={`Editar ${reminder.title}`}
+        title="Editar"
       >
-        <DotsThree weight="bold" className="size-5" />
+        <PencilSimple weight="bold" className="size-4.5" />
       </button>
-      <Sheet open={menu} onOpenChange={setMenu} title={reminder.title} description={`${recurrenceLabel(reminder.recurrence)} · ${relativeDue(reminder.dueAt)}`}>
-        <div className="grid gap-2">
-          {reminder.notes && <p className="rounded-2xl bg-surface-2 p-4 text-sm">{reminder.notes}</p>}
-          <Button
-            variant="danger"
-            size="lg"
-            onClick={async () => {
-              setMenu(false)
-              await deleteReminder(reminder.id)
-              toast('Lembrete apagado.', {
-                action: { label: 'Desfazer', onClick: () => db.reminders.put(reminder) },
-              })
-            }}
-          >
-            <Trash weight="bold" />
-            Apagar lembrete
-          </Button>
-        </div>
-      </Sheet>
     </motion.li>
   )
 }

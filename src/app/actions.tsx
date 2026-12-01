@@ -1,6 +1,6 @@
 import { BellSimpleRinging, NotePencil } from '@phosphor-icons/react'
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
-import type { CareType } from '@/data/types'
+import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react'
+import type { CareType, HealthEvent, Reminder } from '@/data/types'
 import { ReminderForm } from '@/features/agenda/ReminderForm'
 import { EventForm } from '@/features/history/EventForm'
 import { Sheet } from '@/components/ui/Sheet'
@@ -9,11 +9,13 @@ type Actions = {
   openAddMenu: () => void
   logEvent: (type?: CareType) => void
   scheduleReminder: (type?: CareType) => void
+  editEvent: (event: HealthEvent) => void
+  editReminder: (reminder: Reminder) => void
 }
 
 const ActionsContext = createContext<Actions | null>(null)
 
-type Open = { kind: 'menu' | 'event' | 'reminder'; type?: CareType } | null
+type Open = { kind: 'menu' | 'event' | 'reminder'; type?: CareType; event?: HealthEvent; reminder?: Reminder } | null
 
 const COPY = {
   menu: { title: 'Adicionar', description: undefined },
@@ -49,27 +51,40 @@ const AddMenu = ({ onPick }: { onPick: (kind: 'event' | 'reminder') => void }) =
 }
 
 export const ActionsProvider = ({ children }: { children: ReactNode }) => {
-  const [open, setOpen] = useState<Open>(null)
-  const close = useCallback(() => setOpen(null), [])
+  const [open, setRawOpen] = useState<Open>(null)
+  const seq = useRef(0)
+  const setOpen = useCallback((next: Open) => {
+    if (next) seq.current += 1
+    setRawOpen(next)
+  }, [])
+  const close = useCallback(() => setOpen(null), [setOpen])
+  const last = useRef<Open>(null)
+  if (open) last.current = open
+  const view = open ?? last.current
 
   const value = useMemo<Actions>(
     () => ({
       openAddMenu: () => setOpen({ kind: 'menu' }),
       logEvent: (type) => setOpen({ kind: 'event', type }),
       scheduleReminder: (type) => setOpen({ kind: 'reminder', type }),
+      editEvent: (event) => setOpen({ kind: 'event', event }),
+      editReminder: (reminder) => setOpen({ kind: 'reminder', reminder }),
     }),
-    [],
+    [setOpen],
   )
 
-  const copy = COPY[open?.kind ?? 'menu']
+  const copy =
+    view?.event ? { title: 'Editar registro', description: 'Corrija data, nome, anotações ou anexos.' }
+    : view?.reminder ? { title: 'Editar lembrete', description: 'Mude a data, a dose ou a repetição.' }
+    : COPY[view?.kind ?? 'menu']
 
   return (
     <ActionsContext.Provider value={value}>
       {children}
       <Sheet open={!!open} onOpenChange={(o) => !o && close()} title={copy.title} description={copy.description}>
-        {open?.kind === 'menu' && <AddMenu onPick={(kind) => setOpen({ kind })} />}
-        {open?.kind === 'event' && <EventForm initialType={open.type} onDone={close} />}
-        {open?.kind === 'reminder' && <ReminderForm initialType={open.type} onDone={close} />}
+        {view?.kind === 'menu' && <AddMenu onPick={(kind) => setOpen({ kind })} />}
+        {view?.kind === 'event' && <EventForm key={seq.current} initialType={view.type} initial={view.event} onDone={close} />}
+        {view?.kind === 'reminder' && <ReminderForm key={seq.current} initialType={view.type} initial={view.reminder} onDone={close} />}
       </Sheet>
     </ActionsContext.Provider>
   )

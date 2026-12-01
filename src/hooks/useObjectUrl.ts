@@ -1,12 +1,13 @@
-import { useEffect, useMemo } from 'react'
+import { useMemo } from 'react'
 
-export const useObjectUrl = (blob?: Blob) => {
-  const url = useMemo(() => (blob ? URL.createObjectURL(blob) : undefined), [blob])
-  useEffect(
-    () => () => {
-      if (url) URL.revokeObjectURL(url)
-    },
-    [url],
-  )
+const urls = new WeakMap<Blob, string>()
+
+const urlFor = (blob: Blob) => {
+  const cached = urls.get(blob)
+  if (cached) return cached
+  const url = URL.createObjectURL(blob)
+  urls.set(blob, url)
   return url
 }
+
+export const useObjectUrl = (blob?: Blob) => useMemo(() => (blob ? urlFor(blob) : undefined), [blob])

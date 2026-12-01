@@ -13,6 +13,7 @@ import { CARE } from '@/lib/care'
 import { ago, petAge, relativeDue, reminderStatus } from '@/lib/dates'
 import { cn, firstName, formatKg } from '@/lib/utils'
 import { ReminderCard, useCompleteReminder } from '@/features/agenda/ReminderCard'
+import { PetPhotoButton } from '@/features/pets/PetPhotoButton'
 
 const greeting = () => {
   const h = new Date().getHours()
@@ -79,7 +80,7 @@ export const Dashboard = () => {
       </p>
 
       <header className="mt-3 flex flex-wrap items-center gap-4">
-        <PetAvatar pet={pet} className="size-18 sm:size-20" />
+        <PetPhotoButton pet={pet} className="size-18 sm:size-20" />
         <div className="min-w-0 flex-1">
           <h1 className="text-4xl leading-none font-extrabold sm:text-5xl">{pet.name}</h1>
           <p className="mt-2 text-ink-soft">{facts.join(' · ')}</p>
@@ -192,7 +193,7 @@ export const Dashboard = () => {
               const Icon = CARE[c.type].icon
               return (
                 <li key={c.id} className="flex items-center gap-3 py-3">
-                  {who && <UserBadge name={who.name} hue={who.hue} />}
+                  {who && <UserBadge name={who.name} hue={who.hue} photo={who.photo} />}
                   <p className="min-w-0 flex-1 text-sm">
                     <b>{who ? (who.id === user.id ? 'Você' : firstName(who.name)) : 'Alguém'}</b> · {c.title}
                   </p>

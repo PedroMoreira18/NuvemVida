@@ -10,6 +10,8 @@ export const createUser = async (name: string): Promise<User> => {
   return user
 }
 
+export const updateUser = (id: string, changes: Partial<User>) => db.users.update(id, changes)
+
 export const createPet = async (data: Omit<Pet, 'id' | 'createdAt' | 'hue'> & { hue?: number }) => {
   const pet: Pet = { ...data, hue: data.hue ?? randomHue(), id: newId(), createdAt: nowIso() }
   await db.transaction('rw', db.pets, db.members, async () => {
@@ -41,6 +43,14 @@ export const addEvent = async (data: Omit<HealthEvent, 'id' | 'createdAt'>) => {
   return event
 }
 
+export const updateEvent = async (id: string, changes: Partial<HealthEvent>) => {
+  await db.events.update(id, changes)
+  const event = await db.events.get(id)
+  if (event?.type === 'peso' && event.weightKg) await db.pets.update(event.petId, { weightKg: event.weightKg })
+}
+
+export const updateReminder = (id: string, changes: Partial<Reminder>) => db.reminders.update(id, changes)
+
 export const deleteEvent = (id: string) =>
   db.transaction('rw', db.events, db.documents, async () => {
     await db.documents.where({ eventId: id }).modify({ eventId: undefined })
@@ -54,6 +64,8 @@ export const addReminder = async (data: Omit<Reminder, 'id' | 'createdAt' | 'act
 }
 
 export const deleteReminder = (id: string) => db.reminders.delete(id)
+
+export const restoreReminder = (reminder: Reminder) => db.reminders.put(reminder)
 
 export const lastCompletion = async (reminderId: string) =>
   (await db.completions.where({ reminderId }).sortBy('doneAt')).at(-1)

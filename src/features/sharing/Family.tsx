@@ -172,7 +172,7 @@ export const Family = () => {
                   transition={{ delay: i * 0.05 }}
                   className="flex items-center gap-3 rounded-3xl bg-surface p-4 shadow-card ring-1 ring-line"
                 >
-                  <UserBadge name={u.name} hue={u.hue} className="size-12 text-base" />
+                  <UserBadge name={u.name} hue={u.hue} photo={u.photo} className="size-12 text-base" />
                   <div className="min-w-0 flex-1">
                     <p className="font-bold">
                       {u.name}
@@ -226,7 +226,7 @@ export const Family = () => {
                 const Icon = CARE[c.type].icon
                 return (
                   <li key={c.id} className="flex items-center gap-3 rounded-2xl p-2.5 hover:bg-surface-2">
-                    {u && <UserBadge name={u.name} hue={u.hue} />}
+                    {u && <UserBadge name={u.name} hue={u.hue} photo={u.photo} />}
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm">
                         <b>{u ? (u.id === user.id ? 'Você' : firstName(u.name)) : 'Alguém'}</b> · {c.title}

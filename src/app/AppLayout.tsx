@@ -23,6 +23,7 @@ import { cn } from '@/lib/utils'
 import { ActionsProvider, useActions } from './actions'
 import { useSession } from './session'
 import { useReminderNotifications } from '@/features/agenda/notifications'
+import { ProfileSheet } from '@/features/auth/ProfileSheet'
 
 const NAV: { to: string; label: string; icon: Icon; end?: boolean }[] = [
   { to: '/app', label: 'Painel', icon: SquaresFour, end: true },
@@ -75,14 +76,30 @@ const PetList = ({ onPick }: { onPick?: () => void }) => {
   )
 }
 
-const UserMenu = ({ compact = false }: { compact?: boolean }) => {
+const UserMenu = ({ onEditProfile }: { onEditProfile?: () => void }) => {
   const { user, signOut } = useSession()
   const navigate = useNavigate()
   if (!user) return null
+  const identity = (
+    <>
+      <UserBadge name={user.name} hue={user.hue} photo={user.photo} className="size-9" />
+      <span className="min-w-0 flex-1 truncate text-sm font-semibold">{user.name}</span>
+    </>
+  )
   return (
     <div className="flex items-center gap-2">
-      <UserBadge name={user.name} hue={user.hue} className="size-9" />
-      {!compact && <span className="min-w-0 flex-1 truncate text-sm font-semibold">{user.name}</span>}
+      {onEditProfile ? (
+        <button
+          type="button"
+          onClick={onEditProfile}
+          className="-m-1 flex min-w-0 flex-1 items-center gap-2 rounded-full p-1 pr-3 text-left hover:bg-surface-2"
+          title="Editar meu perfil"
+        >
+          {identity}
+        </button>
+      ) : (
+        <span className="flex min-w-0 flex-1 items-center gap-2">{identity}</span>
+      )}
       <button
         type="button"
         onClick={() => {
@@ -102,6 +119,7 @@ const UserMenu = ({ compact = false }: { compact?: boolean }) => {
 const Sidebar = () => {
   const { pet } = useSession()
   const { logEvent, scheduleReminder } = useActions()
+  const [profileOpen, setProfileOpen] = useState(false)
   return (
     <aside className="sticky top-0 hidden h-dvh w-72 shrink-0 flex-col gap-6 border-r border-line bg-surface/60 px-4 py-6 lg:flex">
       <Link to="/" className="px-2" aria-label="Página inicial do Nuvem Vida">
@@ -120,13 +138,13 @@ const Sidebar = () => {
             className={({ isActive }) =>
               cn(
                 'flex items-center gap-3 rounded-2xl px-3 py-2.5 font-semibold transition-colors',
-                isActive ? 'bg-ink text-ground' : 'text-ink-soft hover:bg-surface-2 hover:text-ink',
+                isActive ? 'bg-brand-soft text-brand' : 'text-ink-soft hover:bg-surface-2 hover:text-ink',
               )
             }
           >
             {({ isActive }) => (
               <>
-                <Icon weight={isActive ? 'fill' : 'regular'} className="size-5" />
+                <Icon weight={isActive ? 'fill' : 'duotone'} className="size-5 text-brand" />
                 {label}
               </>
             )}
@@ -155,18 +173,20 @@ const Sidebar = () => {
         )}
         <div className="flex items-center gap-1">
           <div className="min-w-0 flex-1">
-            <UserMenu />
+            <UserMenu onEditProfile={() => setProfileOpen(true)} />
           </div>
           <ThemeToggle className="text-ink-faint hover:bg-surface-2 hover:text-ink" />
         </div>
       </div>
+      <ProfileSheet open={profileOpen} onOpenChange={setProfileOpen} />
     </aside>
   )
 }
 
 const MobileTopBar = () => {
-  const { pet } = useSession()
+  const { pet, user } = useSession()
   const [open, setOpen] = useState(false)
+  const [profileOpen, setProfileOpen] = useState(false)
   return (
     <header className="sticky top-0 z-30 flex items-center gap-2 border-b border-line/70 bg-ground/85 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 backdrop-blur-xl lg:hidden">
       <Link to="/" aria-label="Página inicial">
@@ -183,6 +203,12 @@ const MobileTopBar = () => {
         </Link>
       )}
       <ThemeToggle className="size-9 text-ink-faint hover:bg-surface-2" />
+      {user && (
+        <button type="button" onClick={() => setProfileOpen(true)} className="rounded-full" aria-label="Meu perfil">
+          <UserBadge name={user.name} hue={user.hue} photo={user.photo} className="size-8" />
+        </button>
+      )}
+      <ProfileSheet open={profileOpen} onOpenChange={setProfileOpen} />
       <Sheet open={open} onOpenChange={setOpen} title="Seus pets">
         <PetList onPick={() => setOpen(false)} />
         <div className="mt-4 grid gap-3 border-t border-line pt-4">
@@ -216,7 +242,7 @@ const BottomNav = () => {
           >
             {({ isActive }) => (
               <>
-                <item.icon weight={isActive ? 'fill' : 'regular'} className="size-6" />
+                <item.icon weight={isActive ? 'fill' : 'duotone'} className="size-6" />
                 {item.label}
               </>
             )}
