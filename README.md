@@ -4,6 +4,8 @@ A carteirinha de saúde do seu pet, no celular. Vacinas, remédios, consultas, e
 
 Projeto do Grupo 11 na disciplina de Projetos 2026.2 da CESAR School.
 
+🔗 **Acesse o projeto online:** [nuvemvida.vercel.app](https://nuvemvida.vercel.app/)
+
 ## O que tem no MVP
 
 - **Landing page** com a apresentação do produto, os dados do problema, planos e equipe.
@@ -68,3 +70,18 @@ src/
 ## Créditos
 
 Fotos do [Unsplash](https://unsplash.com), sob a Licença Unsplash. A lista completa está em `public/img/CREDITOS.md`.
+
+## Equipe (Grupo 11)
+
+- **Arthur Sindeaux de Araújo Nogueira** — Ciência da Computação (Turma B) — `asan2@cesar.school`
+- **Eros Amâncio Nascimento** — Ciência da Computação (Turma B) — `ean@cesar.school`
+- **Lucas Coutinho de Almeida Bayma** — Ciência da Computação (Turma B) — `lcab@cesar.school`
+- **Luiz Felipe de Siqueira Gonçalves** — Ciência da Computação (Turma B) — `lfsg@cesar.school`
+- **Mateus Lins Farias** — Ciência da Computação (Turma B) — `mlf2@cesar.school`
+- **Pedro de Sá e Benevides de Lima Moreira** — Ciência da Computação (Turma B) — `psblm@cesar.school`
+- **Telmo Melo Ferreira Calheiros** — Ciência da Computação (Turma B) — `tmfc@cesar.school`
+- **Maria Bertholine Rêgo Barros Simões Duarte** — Design (Turma B) — `mbrbsd@cesar.school`
+- **Camila de Araújo Stolz** — Design (Turma B) — `cas2@cesar.school`
+- **Ricardo Henrique Souza Arruda Chagas** — Design (Turma B) — `rhsac@cesar.school`
+- **Karina Leal Almeida Peixoto** — Design (Turma B) — `klap@cesar.school`
+- **Remi Cunha Falcão** — Design (Turma B) — `scf@cesar.school`
